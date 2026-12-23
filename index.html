@@ -113,7 +113,6 @@
   .exif-box .info-name{color:var(--ink); font-weight:600; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--line); word-break:break-all}
   .exif-box .info-row{display:flex; justify-content:space-between; gap:12px}
   .exif-box .info-row b{font-weight:500; text-align:right}
-  .hint{font-size:11px; color:var(--muted); line-height:1.7; margin:0}
   .statusbar{
     height:28px; flex:none; display:flex; align-items:center; justify-content:space-between;
     padding:0 14px; border-top:1px solid var(--line); background:#232323;
@@ -297,11 +296,7 @@ const LAYOUT = {
   portrait:  {pad:3.0, bottom:10, badge:5.5, font:2.1, tracking:0.8},
   landscape: {pad:2.0, bottom:7.0, badge:4.0, font:1.5, tracking:0.4},
 };
-const state = {
-  items: [], index: -1, orient: 'portrait',
-  showBadge: true, showText: true, brandOverride: 'auto',
-  customText: '',
-};
+const state = { items: [], index: -1, orient: 'portrait' };
 const $ = (id)=>document.getElementById(id);
 
 /* ---------- 渲染 ---------- */
@@ -334,30 +329,27 @@ function render(photo, maxEdge){
   const font = Math.round(w * layout.font/100);
 
   const cx=w/2+pad;
-  const showBadge = state.showBadge;
-  const line = state.customText.trim() || photo.line;
-  const showText = state.showText && (photo.line || state.customText.trim());
-  const key = state.brandOverride==='auto' ? photo.brandKey : state.brandOverride;
-  const b = BRANDS[key] || {name:(photo.exif.make||'PHOTO').slice(0,10), color:'#333840', font:'Arial, sans-serif', size:0.48};
+  const showBadge = true;
+  const line = photo.line;
+  const showText = !!photo.line;
+  const b = BRANDS[photo.brandKey] || {name:(photo.exif.make||'PHOTO').slice(0,10), color:'#333840', font:'Arial, sans-serif', size:0.48};
 
   // 先按真实 logo 高度算底部内容，再决定画布高度，保证永不裁切
   let badgeH = 0, iconK = 1, iconBoxData = null;
-  if(showBadge){
-    if(b.paths){
-      const vb = b.vb || [240,50.9091];
-      iconK = Math.min((badge * 0.70) / vb[1], (w * 0.42) / vb[0]);
-      badgeH = vb[1] * iconK;
-    }else if(b.d){
-      const box = iconBox(b.d);
-      iconBoxData = box;
-      const ratio = box[2] / Math.max(0.01, box[3]);
-      iconK = ratio > 2.2
-        ? Math.min((badge * 0.52) / box[3], (w * 0.42) / box[2])
-        : badge / Math.max(box[2], box[3]);
-      badgeH = box[3] * iconK;
-    }else{
-      badgeH = badge * (b.size || 0.5);
-    }
+  if(b.paths){
+    const vb = b.vb || [240,50.9091];
+    iconK = Math.min((badge * 0.70) / vb[1], (w * 0.42) / vb[0]);
+    badgeH = vb[1] * iconK;
+  }else if(b.d){
+    const box = iconBox(b.d);
+    iconBoxData = box;
+    const ratio = box[2] / Math.max(0.01, box[3]);
+    iconK = ratio > 2.2
+      ? Math.min((badge * 0.52) / box[3], (w * 0.42) / box[2])
+      : badge / Math.max(box[2], box[3]);
+    badgeH = box[3] * iconK;
+  }else{
+    badgeH = badge * (b.size || 0.5);
   }
   const gap = (showBadge && showText) ? Math.max(2, Math.round(bottom*0.06)) : 0;
   const total = badgeH + gap + (showText ? font : 0);
@@ -408,7 +400,7 @@ function render(photo, maxEdge){
   if(showText){
     ctx.save();
     let fs = font;
-    const spacing = layout.tracking + state.extraTracking;
+    const spacing = layout.tracking;
     ctx.fillStyle='#1a1a1a';
     ctx.textAlign='center'; ctx.textBaseline='alphabetic';
     ctx.letterSpacing = spacing + 'px';
@@ -423,8 +415,6 @@ function render(photo, maxEdge){
   }
   return cv;
 }
-
-state.extraTracking = 0;
 
 function fitPreview(){
   const holder=$('preview');
